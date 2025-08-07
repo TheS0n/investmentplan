@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سرمایه‌گذاری چندهدفه</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn&display=swap');
+  body {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    background: #f9fafb;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+  h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #1e3a8a;
+  }
+  form {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 25px 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgb(30 58 138 / 0.15);
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    margin-top: 12px;
+    color: #374151;
+  }
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus {
+    border-color: #3b82f6;
+    outline: none;
+  }
+  fieldset {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 25px;
+    background-color: #f9fafb;
+  }
+  legend {
+    font-weight: 700;
+    color: #1e40af;
+    padding: 0 10px;
+  }
+  button {
+    display: block;
+    margin: 30px auto 0 auto;
+    background-color: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 40px;
+    font-size: 1.15rem;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #1e40af;
+  }
+  .priorities {
+    max-width: 400px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    margin-bottom: 20px;
+  }
+  .priorities label {
+    margin-top: 0;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 30px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgb(0 0 0 / 0.1);
+  }
+  th, td {
+    text-align: center;
+    padding: 15px 10px;
+    background: white;
+  }
+  th {
+    background-color: #2563eb;
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  tbody tr:nth-child(even) td {
+    background: #f3f4f6;
+  }
+  #chartContainer {
+    margin-top: 40px;
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 10px 20px rgb(37 99 235 / 0.25);
+  }
+  /* Responsive */
+  @media (max-width: 600px) {
+    .priorities {
+      grid-template-columns: 1fr;
+    }
+    form {
+      padding: 15px 15px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h2>سرمایه‌گذاری چندهدفه</h2>
+
+<form method="post" id="investmentForm">
+  {% csrf_token %}
+  
+  <label for="numStocks">تعداد سهام:</label>
+  <input type="number" id="numStocks" name="num_stocks" min="1" max="10" value="{{ num_stocks|default:3 }}" required />
+
+  <div id="stocksContainer">
+    {% for i in range_num_stocks %}
+    <fieldset>
+      <legend>سهام {{ i|add:1 }}</legend>
+      <label>نام سهام</label>
+      <input type="text" name="name_{{ i }}" value="{{ stocks.i.name|default:'' }}" required />
+
+      <label>بازده مورد انتظار (مثلاً 0.1 = 10%)</label>
+      <input type="number" step="0.01" name="return_{{ i }}" value="{{ stocks.i.return|default:'' }}" required />
+
+      <label>ریسک (مثلاً 0.05)</label>
+      <input type="number" step="0.01" name="risk_{{ i }}" value="{{ stocks.i.risk|default:'' }}" required />
+
+      <label>حداقل سرمایه‌گذاری</label>
+      <input type="number" step="1" name="min_{{ i }}" value="{{ stocks.i.min|default:0 }}" required />
+
+      <label>حداکثر سرمایه‌گذاری</label>
+      <input type="number" step="1" name="max_{{ i }}" value="{{ stocks.i.max|default:100 }}" required />
+    </fieldset>
+    {% endfor %}
+  </div>
+
+  <h3 style="text-align:center; margin-bottom:10px;">اولویت اهداف (1=بالاترین، 5=کمترین)</h3>
+  <div class="priorities">
+    <div>
+      <label>سود</label>
+      <input type="number" name="priority_profit" min="1" max="5" value="{{ priorities.profit|default:1 }}" required />
+    </div>
+    <div>
+      <label>ریسک</label>
+      <input type="number" name="priority_risk" min="1" max="5" value="{{ priorities.risk|default:2 }}" required />
+    </div>
+    <div>
+      <label>نقدشوندگی</label>
+      <input type="number" name="priority_liquidity" min="1" max="5" value="{{ priorities.liquidity|default:3 }}" required />
+    </div>
+    <div>
+      <label>تنوع</label>
+      <input type="number" name="priority_diversity" min="1" max="5" value="{{ priorities.diversity|default:4 }}" required />
+    </div>
+    <div>
+      <label>هزینه</label>
+      <input type="number" name="priority_cost" min="1" max="5" value="{{ priorities.cost|default:5 }}" required />
+    </div>
+  </div>
+
+  <button type="submit">محاسبه بهینه‌سازی</button>
+</form>
+
+{% if solution %}
+  <h3 style="text-align:center; margin-top: 40px;">نتیجه بهینه‌سازی</h3>
+  <table>
+    <thead>
+      <tr><th>نام سهام</th><th>مقدار سرمایه‌گذاری</th></tr>
+    </thead>
+    <tbody>
+      {% for s in solution %}
+        <tr><td>{{ s.name }}</td><td>{{ s.value|floatformat:2 }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div id="chartContainer">
+    <canvas id="resultChart"></canvas>
+  </div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  {% if solution %}
+  const ctx = document.getElementById('resultChart').getContext('2d');
+  const labels = {{ solution|safe }}.map(s => s.name);
+  const data = {{ solution|safe }}.map(s => s.value);
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'مقدار سرمایه‌گذاری',
+        data: data,
+        backgroundColor: 'rgba(37, 99, 235, 0.7)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 10
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          labels: {
+            font: {
+              size: 16
+            }
+          }
+        }
+      }
+    }
+  });
+  {% endif %}
+
+  // JS برای فرم داینامیک تعداد سهام
+  document.getElementById('numStocks').addEventListener('change', function() {
+    const num = +this.value;
+    const container = document.getElementById('stocksContainer');
+    container.innerHTML = '';
+    for(let i=0; i<num; i++) {
+      container.innerHTML += `
+      <fieldset>
+        <legend>سهام ${i+1}</legend>
+        <label>نام سهام</label>
+        <input type="text" name="name_${i}" required />
+        <label>بازده مورد انتظار (مثلاً 0.1 = 10%)</label>
+        <input type="number" step="0.01" name="return_${i}" required />
+        <label>ریسک (مثلاً 0.05)</label>
+        <input type="number" step="0.01" name="risk_${i}" required />
+        <label>حداقل سرمایه‌گذاری</label>
+        <input type="number" step="1" name="min_${i}" value="0" required />
+        <label>حداکثر سرمایه‌گذاری</label>
+        <input type="number" step="1" name="max_${i}" value="100" required />
+      </fieldset>`;
+    }
+  });
+</script>
+
+</body>
+</html>
